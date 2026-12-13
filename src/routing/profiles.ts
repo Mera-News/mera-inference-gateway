@@ -6,6 +6,7 @@ export const PROFILES: Record<string, { provider: Provider; model: string }> = {
   'near/qwen3.6-35b-a3b': { provider: 'near', model: 'Qwen/Qwen3.6-35B-A3B-FP8' },
   'redpill/qwen3.8-27b': { provider: 'redpill', model: 'qwen/qwen3.8-27b' },
   'redpill/gemma-4-31b': { provider: 'redpill', model: 'google/gemma-4-31b-it' },
+  'redpill/qwen4-35b-a3b': { provider: 'redpill', model: 'qwen/qwen4-35b-a3b' },
 };
 
 /** Chat lanes: ordered by SPEED alone, fastest first, among profiles that pass the evals.
@@ -26,6 +27,10 @@ export const SCORING_MODELS = [
   'redpill/gemma-4-31b',
 ];
 
+/** Page translation leads with these, then scoring's chain. Qualified for translate alone, so
+ *  they appear in no other lane. Sync chat only: RedPill serves no job. */
+export const TRANSLATE_MODELS = ['redpill/qwen4-35b-a3b'];
+
 /** Default ranking per lane. Mirrors the app's built-in fallback table. No fact-check lane: the quick
  *  fact check rides chat-single; a build that still asks for it falls back to its own table. */
 export const LANES: Record<string, string[]> = {
@@ -34,6 +39,7 @@ export const LANES: Record<string, string[]> = {
   scoring: SCORING_MODELS,
   topics: SCORING_MODELS,
   background: SCORING_MODELS,
+  translate: [...TRANSLATE_MODELS, ...SCORING_MODELS],
 };
 
 export function profileFor(provider: Provider, model: string): string | undefined {

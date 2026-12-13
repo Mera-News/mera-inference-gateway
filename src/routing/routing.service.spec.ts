@@ -57,6 +57,18 @@ describe('RoutingService', () => {
     expect(await svc.isDown('near', NEAR_MODEL)).toBe(false);
   });
 
+  it('translate leads with qwen4 then the scoring chain, and qwen4 is in no other lane', async () => {
+    const { svc } = setup();
+    const { lanes } = await svc.body();
+    expect(lanes.translate).toEqual({
+      state: 'ok',
+      profiles: ['redpill/qwen4-35b-a3b', ...lanes.scoring.profiles],
+    });
+    for (const [lane, entry] of Object.entries(lanes)) {
+      if (lane !== 'translate') expect(entry.profiles).not.toContain('redpill/qwen4-35b-a3b');
+    }
+  });
+
   it('goes down only after 2 failed probes, and logs one state change', async () => {
     const { svc } = setup();
     await svc.recordProbe(NEAR, false);
