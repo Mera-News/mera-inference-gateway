@@ -143,7 +143,7 @@ describe('ReadMeterService', () => {
 
   it.each([
     [undefined, BASE],
-    ['none', 0],
+    ['none', BASE],
     ['starter', BASE],
     ['bogus', BASE],
     ['individual', BASE * 25],

@@ -12,9 +12,9 @@ import { CompletionsController } from './completions.controller';
 import { InferenceQueueService } from './inference-queue.service';
 
 /**
- * Free (tier none) on sync POST /v1/chat/completions, over real HTTP with the
- * provider faked at fetch. The lane rides in X-Mera-Lane, a plain request
- * header beside the E2EE headers, never inside the encrypted body.
+ * Free (tier none) on POST /v1/chat/completions and /batch, over real HTTP with
+ * the provider faked at fetch. The body is end-to-end encrypted, so the gateway
+ * cannot tell one use from another: Free's feature locks live in the app only.
  */
 const ROUTING_UP = {
   keyFor: () => 'k',
@@ -82,18 +82,8 @@ describe('Free tier on POST /v1/chat/completions', () => {
     return (lane ? r.set('X-Mera-Lane', lane) : r).send(BODY);
   };
 
-  it.each([['scoring'], ['notes'], ['chat'], ['topic'], ['bogus'], [undefined]])(
-    'refuses lane %s with 402 plan-required and never calls the provider',
-    async (lane) => {
-      const res = await post(lane);
-      expect(res.status).toBe(402);
-      expect(res.body).toEqual({ code: 'plan-required' });
-      expect(fetchSpy).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each([['translate'], ['follow'], ['story_headline']])(
-    'lets the free lane %s through, with the E2EE headers relayed and no lane header upstream',
+  it.each([['scoring'], ['notes'], ['chat'], ['topic'], ['translate'], ['follow'], [undefined]])(
+    'lets Free through on lane %s, with no lane header upstream (locks are app-side only)',
     async (lane) => {
       const res = await post(lane);
       expect(res.status).toBe(200);
@@ -106,21 +96,12 @@ describe('Free tier on POST /v1/chat/completions', () => {
     },
   );
 
-  it.each<[Tier | undefined]>([['individual'], ['professional'], ['starter'], [undefined]])(
-    'tier %s is not refused on the scoring lane',
-    async (t) => {
-      tier = t;
-      expect((await post('scoring')).status).toBe(200);
-    },
-  );
-
-  it('refuses /batch for tier none with 402 plan-required and never calls the provider', async () => {
+  it('lets Free through on /batch', async () => {
     const res = await request(app.getHttpServer())
       .post('/v1/chat/completions/batch')
       .set('X-Mera-Provider', 'near')
       .send({ requests: [BODY] });
-    expect(res.status).toBe(402);
-    expect(res.body).toEqual({ code: 'plan-required' });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(res.status).not.toBe(402);
+    expect(fetchSpy).toHaveBeenCalled();
   });
 });
