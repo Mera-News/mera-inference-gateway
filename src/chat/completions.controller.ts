@@ -356,6 +356,11 @@ export class CompletionsController {
 
   @Post('chat/completions/batch')
   async batchChatCompletions(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    // Batch carries no free lane: Free's translate, follow and story_headline go through sync chat.
+    if (req.user?.tier === 'none') {
+      res.status(402).json(PLAN_REQUIRED_BODY);
+      return;
+    }
     const userId = req.user?.id;
     // Guard against a null/undefined body — Express 5 leaves req.body undefined
     // for POSTs whose content-type the json/urlencoded parsers don't handle.

@@ -113,4 +113,14 @@ describe('Free tier on POST /v1/chat/completions', () => {
       expect((await post('scoring')).status).toBe(200);
     },
   );
+
+  it('refuses /batch for tier none with 402 plan-required and never calls the provider', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/chat/completions/batch')
+      .set('X-Mera-Provider', 'near')
+      .send({ requests: [BODY] });
+    expect(res.status).toBe(402);
+    expect(res.body).toEqual({ code: 'plan-required' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });
