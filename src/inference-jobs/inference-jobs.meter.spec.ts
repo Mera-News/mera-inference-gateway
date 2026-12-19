@@ -271,13 +271,33 @@ describe('POST /v1/inference/jobs with the read meter', () => {
 
   it.each<[Tier | undefined, number]>([
     [undefined, 1],
-    ['none', 1],
     ['starter', 1],
     ['individual', 25],
     ['professional', 100],
   ])('tier %s budgets %ix the starter bytes', async (tier, mult) => {
     await submitAs(jwtUser('u1', tier), dto([body(100)]));
     expect(Number((await hash('u1')).limit)).toBe(BASE * mult);
+  });
+
+  it('Free (tier none) is refused 402 plan-required with nothing charged, also with the meter off', async () => {
+    for (const newClient of [true, false]) {
+      const err = await refusal(submitAs(jwtUser('f1', 'none'), dto([body(100)]), { newClient }));
+      expect(err.getStatus()).toBe(402);
+      expect(err.getResponse()).toEqual({ code: 'plan-required' });
+    }
+    expect(await redis.keys(`${PREFIX}meter:*`)).toEqual([]);
+    expect(store.createJob).not.toHaveBeenCalled();
+    build({});
+    const off = await refusal(submitAs(jwtUser('f1', 'none'), dto([body(100)])));
+    expect(off.getStatus()).toBe(402);
+    expect(off.getResponse()).toEqual({ code: 'plan-required' });
+    expect(store.createJob).not.toHaveBeenCalled();
+  });
+
+  it('a trial reader (tier individual) is charged', async () => {
+    const bodies = [body(500)];
+    await submitAs(jwtUser('t1', 'individual'), dto(bodies));
+    expect(Number((await hash('t1')).bytes)).toBe(expectedCost(bodies));
   });
 
   it('an individual user can read past the Starter limit', async () => {

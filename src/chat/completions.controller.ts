@@ -13,6 +13,7 @@ import {
 import type { Response } from 'express';
 import { Readable } from 'stream';
 import { AuthGuard } from '../auth/auth.guard';
+import { isFreeLane, PLAN_REQUIRED_BODY } from '../auth/tier';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { parseProvider } from '../constants';
 import { RoutingService } from '../routing/routing.service';
@@ -97,6 +98,13 @@ export class CompletionsController {
   @Post('chat/completions')
   async chatCompletions(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const userId = req.user?.id;
+
+    // Free keeps only the translate, follow and story_headline lanes. X-Mera-Lane is a plain
+    // header beside the E2EE ones, never part of the encrypted body.
+    if (req.user?.tier === 'none' && !isFreeLane(req.headers['x-mera-lane'])) {
+      res.status(402).json(PLAN_REQUIRED_BODY);
+      return;
+    }
 
     const provider = parseProvider(req.headers['x-mera-provider']);
     if (!provider) {

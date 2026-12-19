@@ -151,6 +151,7 @@ export class ReadMeterService implements OnModuleInit {
   }
 
   private budgetFor(tier: Tier | undefined): number {
+    if (tier === 'none') return 0;
     return tier === 'individual' || tier === 'professional'
       ? this.budgets[tier]
       : this.budgets.starter;

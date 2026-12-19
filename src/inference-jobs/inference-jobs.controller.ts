@@ -23,6 +23,7 @@ import { RoutingService } from '../routing/routing.service';
 import { PROVIDER_JOB_KEY } from './provider-key';
 import { parseProvider } from '../constants';
 import { AuthGuard } from '../auth/auth.guard';
+import { PLAN_REQUIRED_BODY } from '../auth/tier';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { DailyReadingExceededError, InferenceJobsService } from './inference-jobs.service';
 import { SubmitJobDto } from './dto/submit-job.dto';
@@ -66,6 +67,8 @@ export class InferenceJobsController {
         throw new ForbiddenException('Capability token missing jobs:submit-followup scope');
       }
     }
+    // Free has no Mera AI jobs: refused before the meter (on or off) and before any charge.
+    if (req.user.tier === 'none') throw new HttpException(PLAN_REQUIRED_BODY, 402);
     // Optional: a missing header behaves exactly as before this feature
     // existed. When present, format is checked before anything touches
     // Redis — the service only ever sees a validated string, which it then
