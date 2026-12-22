@@ -46,12 +46,7 @@ describe('RoutingService', () => {
     expect(body.version).toBe(0);
     expect(body.lanes['chat-tools']).toEqual({
       state: 'ok',
-      profiles: [
-        'near/qwen3.6-35b-a3b',
-        'redpill/qwen3.8-27b',
-        'redpill/gemma-4-31b',
-        'near/qwen3.8-27b',
-      ],
+      profiles: ['near/qwen3.6-35b-a3b', 'redpill/gemma-4-31b', 'near/qwen3.8-27b'],
     });
     expect(body.lanes.scoring.profiles[0]).toBe('near/qwen3.6-35b-a3b');
     expect(await svc.isDown('near', NEAR_MODEL)).toBe(false);
@@ -77,7 +72,7 @@ describe('RoutingService', () => {
     const body = await svc.body();
     expect(body.version).toBe(1);
     expect(body.lanes['chat-tools'].state).toBe('degraded');
-    expect(body.lanes['chat-tools'].profiles[0]).toBe('redpill/qwen3.8-27b');
+    expect(body.lanes['chat-tools'].profiles[0]).toBe('redpill/gemma-4-31b');
     expect(await svc.isDown('near', NEAR_MODEL)).toBe(true);
     expect(errorSpy).toHaveBeenCalledWith(`routing_state_change profile=${NEAR} from=up to=down`);
   });
@@ -129,7 +124,7 @@ describe('RoutingService', () => {
     const { svc } = setup({ REDPILL_API_KEY: '' });
     expect(await svc.isDown('redpill', 'qwen/qwen3.8-27b')).toBe(true);
     const body = await svc.body();
-    expect(body.lanes['chat-tools'].profiles).not.toContain('redpill/qwen3.8-27b');
+    expect(body.lanes['chat-tools'].profiles).not.toContain('redpill/gemma-4-31b');
     expect(body.version).toBe(0);
   });
 

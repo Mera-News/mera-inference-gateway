@@ -83,11 +83,7 @@ describe('routing over HTTP (real module wiring, Redis mocked)', () => {
       .expect(200);
     expect(res.body.lanes['chat-tools']).toEqual({
       state: 'degraded',
-      profiles: [
-        'redpill/qwen3.8-27b',
-        'redpill/gemma-4-31b',
-        'near/qwen3.8-27b',
-      ],
+      profiles: ['redpill/gemma-4-31b', 'near/qwen3.8-27b'],
     });
     // the 3s snapshot cache is dropped by the change on this instance
     const after = await request(app.getHttpServer()).get('/v1/routing').expect(200);
