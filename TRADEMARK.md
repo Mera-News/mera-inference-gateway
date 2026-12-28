@@ -22,3 +22,7 @@ If you publish a fork, a modified build or a hosted service based on this code:
 ## Questions
 
 Write to contact@mera.news.
+
+## What Mera Labs vouches for
+
+Mera Labs B.V. speaks only for the Mera News that it publishes and runs itself: the apps it releases, the services it hosts, mera.news and the releases in its own GitHub repositories. It does not check, endorse or answer for forks, modified builds or services run by others.
