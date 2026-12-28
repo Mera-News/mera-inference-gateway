@@ -416,7 +416,7 @@ Before deploying a fork publicly you must update the following:
 - **Secrets** — generate a fresh `INFERENCE_CAPABILITY_SECRET` (`openssl rand -hex 32`). Never reuse the value from any other environment.
 - **CORS** — set `CORS_ORIGIN` to your client's origin.
 - **Bull Board credentials** — set `BULLBOARD_ADMIN_USERNAME` and `BULLBOARD_ADMIN_PASSWORD`. The admin UI returns `503` until both are configured — this is intentional (fail-closed).
-- **Branding**: the code is under the PolyForm Shield License 1.0.0, but the Mera names and logos are not. Give your fork a different name; see [TRADEMARK.md](TRADEMARK.md).
+- **Branding**: the code is under the GNU Affero General Public License v3.0 (AGPL-3.0-only), but the Mera names and logos are not. Give your fork a different name; see [TRADEMARK.md](TRADEMARK.md).
 
 See [TRADEMARK.md](TRADEMARK.md) for the full trademark policy.
 
@@ -439,16 +439,14 @@ A push to `main` builds this Dockerfile on Google Cloud Build and deploys the im
 
 Copyright Mera Labs B.V.
 
-Required Notice: Copyright Mera Labs B.V. (https://mera.news)
+This code is open source under the GNU Affero General Public License v3.0 (AGPL-3.0-only). See `LICENSE`.
 
-This code is source-available under the PolyForm Shield License 1.0.0. See `LICENSE`.
-
-In short: you may run it, change it and build on it for any purpose, except to provide a product
-that competes with this software or with a product Mera Labs provides using it, such as Mera News.
+In short: you may run it, change it, share it and sell it. If you distribute it, or let people use
+your changed version over a network, you must offer them its source code under the same licence.
 This summary is not the licence. The `LICENSE` file is.
 
-Mera News and Mera Protocol are trademarks. See `TRADEMARK.md`.
-For a use the licence does not allow, see `COMMERCIAL.md`.
+Mera News and Mera Protocol are trademarks, and the licence does not cover them. See `TRADEMARK.md`.
+To use the code without sharing your own, see `COMMERCIAL.md`.
 To contribute, see `CONTRIBUTING.md`.
 
 For licensing questions: contact@mera.news

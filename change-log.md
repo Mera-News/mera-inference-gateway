@@ -5,7 +5,7 @@ attempted, what it measured, what was abandoned and for what reason, and what is
 
 One section per month, **most recent first**. Appended when a piece of work ends, never per commit.
 
-This is the **deployed** proxy, running in prod and staging. It is licensed under the PolyForm Shield License 1.0.0.
+This is the **deployed** proxy, running in prod and staging. It is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only).
 
 ---
 
