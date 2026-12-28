@@ -28,7 +28,7 @@ For larger feature PRs, **open an issue for discussion before building**. This a
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 24
 - npm 10+
 
 ### Getting Started
