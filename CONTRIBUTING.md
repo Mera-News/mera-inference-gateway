@@ -4,7 +4,7 @@ Thank you for your interest in contributing to the Mera Inference Gateway.
 
 ## License
 
-Issues are welcome.
+This project is open source under the GNU Affero General Public License v3.0 (AGPL-3.0-only). See [LICENSE](LICENSE). Issues and pull requests are welcome under the contribution terms at the end of this file.
 
 `"private": true` in `package.json` is intentional: it prevents an accidental `npm publish`.
 

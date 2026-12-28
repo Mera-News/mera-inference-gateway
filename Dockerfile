@@ -19,6 +19,7 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 COPY --from=builder /usr/src/app/dist ./dist
 COPY --from=deps /usr/src/app/node_modules ./node_modules
 COPY --from=builder /usr/src/app/package*.json ./
+COPY --from=builder /usr/src/app/LICENSE ./
 USER nestjs
 EXPOSE 8080
 CMD ["node", "dist/main"]

@@ -441,11 +441,12 @@ Copyright Mera Labs B.V.
 
 This code is open source under the GNU Affero General Public License v3.0 (AGPL-3.0-only). See `LICENSE`.
 
-In short: you may run it, change it, share it and sell it. If you distribute it, or let people use
-your changed version over a network, you must offer them its source code under the same licence.
-This summary is not the licence. The `LICENSE` file is.
+In short: you may run it, change it, share it and sell it. If you pass it on, changed or not, you
+must offer the people who get it the source code under the same licence. If you change it and let
+people use your version over a network, you must offer them its source code too. Running an unchanged
+copy as a service does not require that. This summary is not the licence. The `LICENSE` file is.
 
-Mera News and Mera Protocol are trademarks, and the licence does not cover them. See `TRADEMARK.md`.
+The licence does not cover the Mera News and Mera Protocol names and logos. See `TRADEMARK.md`.
 To use the code without sharing your own, see `COMMERCIAL.md`.
 To contribute, see `CONTRIBUTING.md`.
 
