@@ -19,3 +19,13 @@ export function parseProvider(value: unknown): Provider | null {
   if (value === undefined) return 'near';
   return typeof value === 'string' && Object.hasOwn(PROVIDERS, value) ? (value as Provider) : null;
 }
+
+const MAX_BODY_BYTES = 6 * 1024 * 1024;
+
+/** INFERENCE_BODY_LIMIT in bytes, never above 6 MB: a job may only store 5 MB. */
+export function bodyLimitBytes(raw = ''): number {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*(kb|mb)?\s*$/i.exec(raw);
+  if (!match) return MAX_BODY_BYTES;
+  const unit = { kb: 1024, mb: 1024 * 1024 }[match[2]?.toLowerCase() as 'kb' | 'mb'] ?? 1;
+  return Math.min(MAX_BODY_BYTES, Math.floor(Number(match[1]) * unit));
+}

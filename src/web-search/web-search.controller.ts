@@ -9,7 +9,9 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '../auth/auth.guard';
+import { SearchDailyLimitGuard, SEARCHES_PER_MINUTE } from '../throttling/search-limits';
 import { WebSearchRequestDto } from './dto/web-search.dto';
 import {
   WebSearchService,
@@ -28,13 +30,14 @@ import {
  * then discarded.
  */
 @Controller('v1')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, SearchDailyLimitGuard)
 export class WebSearchController {
   private readonly logger = new Logger(WebSearchController.name);
 
   constructor(private readonly webSearchService: WebSearchService) {}
 
   @Post('web-search')
+  @Throttle(SEARCHES_PER_MINUTE)
   @HttpCode(200)
   async webSearch(
     @Body() dto: WebSearchRequestDto,

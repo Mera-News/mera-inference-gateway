@@ -62,7 +62,8 @@ describe('ChatService', () => {
     expect(headers.Authorization).toBe('Bearer secret-key');
     expect(headers['Content-Type']).toBe('application/json');
     expect(headers['X-Encryption-Version']).toBe('v2');
-    expect(init.body).toBe(JSON.stringify(body));
+    // The one thing added: the ceiling on the answer length.
+    expect(init.body).toBe(JSON.stringify({ ...body, max_tokens: 16384 }));
     expect(init.signal).toBeDefined();
   });
 

@@ -1,6 +1,7 @@
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthGuard } from '../auth/auth.guard';
+import { SearchDailyLimitGuard } from '../throttling/search-limits';
 import { FactCheckClaimsController } from './fact-check-claims.controller';
 import { FactCheckClaimsModule } from './fact-check-claims.module';
 import { FACT_CHECK_CLAIMS_FETCH, FactCheckClaimsService } from './fact-check-claims.service';
@@ -12,15 +13,20 @@ import { FACT_CHECK_CLAIMS_FETCH, FactCheckClaimsService } from './fact-check-cl
  * missing provider would otherwise only surface at boot — in production.
  */
 async function compile(env: Record<string, string> = {}): Promise<TestingModule> {
-  return Test.createTestingModule({
-    imports: [
-      ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [() => env] }),
-      FactCheckClaimsModule,
-    ],
-  })
-    .overrideGuard(AuthGuard)
-    .useValue({ canActivate: () => true })
-    .compile();
+  return (
+    Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [() => env] }),
+        FactCheckClaimsModule,
+      ],
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      // Needs the global rate-limit store, which only AppModule provides.
+      .overrideGuard(SearchDailyLimitGuard)
+      .useValue({ canActivate: () => true })
+      .compile()
+  );
 }
 
 describe('FactCheckClaimsModule', () => {

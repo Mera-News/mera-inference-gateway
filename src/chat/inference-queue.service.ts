@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+/** Items one account may have running or waiting on an instance: two full batches. */
+export const MAX_ITEMS_PER_OWNER = 50;
+
 @Injectable()
 export class InferenceQueueService {
   private readonly logger = new Logger(InferenceQueueService.name);
@@ -25,11 +28,15 @@ export class InferenceQueueService {
     );
   }
 
-  canAccept(incoming: number): boolean {
+  private readonly owned = new Map<string, number>();
+
+  canAccept(incoming: number, owner = ''): boolean {
+    if ((this.owned.get(owner) ?? 0) + incoming > MAX_ITEMS_PER_OWNER) return false;
     return this.active + this.waiters.length + incoming <= this.maxDepth;
   }
 
-  async run<T>(task: () => Promise<T>): Promise<T> {
+  async run<T>(task: () => Promise<T>, owner = ''): Promise<T> {
+    if (owner) this.owned.set(owner, (this.owned.get(owner) ?? 0) + 1);
     if (this.active >= this.maxConcurrency) {
       await new Promise<void>((resolve) => this.waiters.push(resolve));
     }
@@ -39,6 +46,9 @@ export class InferenceQueueService {
     } finally {
       this.active--;
       this.waiters.shift()?.();
+      const left = (this.owned.get(owner) ?? 0) - 1;
+      if (left > 0) this.owned.set(owner, left);
+      else this.owned.delete(owner);
     }
   }
 

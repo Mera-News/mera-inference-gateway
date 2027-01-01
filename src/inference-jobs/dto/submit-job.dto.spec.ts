@@ -23,8 +23,8 @@ async function check(payload: unknown): Promise<ValidationError[]> {
 
 describe('SubmitJobDto', () => {
   describe('exported constants', () => {
-    it('MAX_REQUESTS_PER_JOB equals 5000', () => {
-      expect(MAX_REQUESTS_PER_JOB).toBe(5000);
+    it('MAX_REQUESTS_PER_JOB equals 100', () => {
+      expect(MAX_REQUESTS_PER_JOB).toBe(100);
     });
 
     it('MAX_SHARED_SYSTEM_BYTES equals 65536', () => {

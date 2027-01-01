@@ -36,15 +36,13 @@ export class ExpoPushService {
         const tickets = await this.expo.sendPushNotificationsAsync(chunk);
         for (const t of tickets) {
           if (t.status === 'error') {
-            this.logger.warn(
-              `Expo push ticket error: ${t.message} details=${JSON.stringify(t.details)}`,
-            );
+            // The code only: message and details can carry the push address.
+            this.logger.warn(`Expo push ticket error: ${t.details?.error ?? 'unknown'}`);
           }
         }
       } catch (err) {
-        this.logger.error(
-          `Expo push send failed: ${err instanceof Error ? err.message : String(err)}`,
-        );
+        const { code, name } = (err ?? {}) as { code?: string; name?: string };
+        this.logger.error(`Expo push send failed: ${code ?? name ?? 'unknown'}`);
       }
     }
   }

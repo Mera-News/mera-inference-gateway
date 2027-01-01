@@ -74,7 +74,8 @@ function dto(bodies: Record<string, unknown>[], sharedSystem?: string) {
  *  plus sharedSystem once per request. */
 function expectedCost(bodies: Record<string, unknown>[], sharedSystem = ''): number {
   return bodies.reduce(
-    (sum, b) => sum + Buffer.byteLength(JSON.stringify(b)) + Buffer.byteLength(sharedSystem),
+    (sum, b) =>
+      sum + Math.max(2_000, Buffer.byteLength(JSON.stringify(b)) + Buffer.byteLength(sharedSystem)),
     0,
   );
 }

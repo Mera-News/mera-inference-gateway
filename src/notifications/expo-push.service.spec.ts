@@ -99,14 +99,15 @@ describe('ExpoPushService', () => {
       mockSendPushNotificationsAsync.mockResolvedValueOnce([
         {
           status: 'error',
-          message: 'DeviceNotRegistered',
+          message: '"ExponentPushToken[xxx]" is not a registered push notification recipient',
           details: { error: 'DeviceNotRegistered' },
         },
       ]);
 
       await svc.sendSilent({ to: 'ExponentPushToken[xxx]', data: {} });
 
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('DeviceNotRegistered'));
+      expect(warnSpy).toHaveBeenCalledWith('Expo push ticket error: DeviceNotRegistered');
+      expect(JSON.stringify(warnSpy.mock.calls)).not.toContain('ExponentPushToken');
     });
 
     it('catches a sendPushNotificationsAsync rejection, logs error, and resolves without throwing', async () => {
@@ -120,7 +121,8 @@ describe('ExpoPushService', () => {
       await expect(
         svc.sendSilent({ to: 'ExponentPushToken[xxx]', data: {} }),
       ).resolves.toBeUndefined();
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('network failure'));
+      // The kind of failure only: a message can carry the push address.
+      expect(errorSpy).toHaveBeenCalledWith('Expo push send failed: Error');
     });
   });
 });

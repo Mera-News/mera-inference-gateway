@@ -5,7 +5,7 @@ export const PROFILES: Record<string, { provider: Provider; model: string }> = {
   'near/qwen3.8-27b': { provider: 'near', model: 'Qwen/Qwen3.8-27B' },
   'near/qwen3.6-35b-a3b': { provider: 'near', model: 'Qwen/Qwen3.6-35B-A3B-FP8' },
   // In no lane (RedPill retires it 2026-12-28). Kept so a pin or a failed probe answers 503 to an app
-  // that still asks for it: an unknown model is never down, and the app stops on any status under 500.
+  // that still asks for it, which moves on to its next model; the app stops on any status under 500.
   'redpill/qwen3.8-27b': { provider: 'redpill', model: 'qwen/qwen3.8-27b' },
   'redpill/gemma-4-31b': { provider: 'redpill', model: 'google/gemma-4-31b-it' },
   'redpill/qwen4-35b-a3b': { provider: 'redpill', model: 'qwen/qwen4-35b-a3b' },
@@ -32,6 +32,21 @@ export const LANES: Record<string, string[]> = {
   topics: SCORING_MODELS,
   background: SCORING_MODELS,
   translate: [...TRANSLATE_MODELS, ...SCORING_MODELS],
+};
+
+/** Ids that released app builds still ask for and that have no profile. Any other id is refused. */
+export const RELEASED_MODELS: Record<Provider, string[]> = {
+  near: [
+    'Qwen/Qwen3-30B-A3B-Instruct-2507',
+    'Qwen/Qwen3.5-122B-A10B',
+    'deepseek-ai/DeepSeek-V4-Flash',
+    'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    'google/gemma-4-31B-it',
+    'openai/gpt-oss-120b',
+    'z-ai/glm-5.3-flash',
+    'zai-org/GLM-5.1-FP8',
+  ],
+  redpill: ['moonshotai/kimi-k2.6'],
 };
 
 export function profileFor(provider: Provider, model: string): string | undefined {

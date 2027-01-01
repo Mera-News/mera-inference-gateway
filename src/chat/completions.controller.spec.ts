@@ -327,7 +327,7 @@ describe('CompletionsController (batch)', () => {
 
     await controller.batchChatCompletions(makeReq({ requests: [{ model: 'm' }] }), res);
 
-    expect(queue.canAccept).toHaveBeenCalledWith(1);
+    expect(queue.canAccept).toHaveBeenCalledWith(1, 'user-1');
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.json).toHaveBeenCalledWith({
       error: 'Inference queue full, retry later',

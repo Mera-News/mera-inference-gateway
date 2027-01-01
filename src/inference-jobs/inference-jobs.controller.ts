@@ -100,6 +100,7 @@ export class InferenceJobsController {
       result = await this.jobs.submit(req.user.id, dto, idempotencyKey, {
         tier: req.user.tier,
         followup: req.user.capability !== undefined,
+        followupExp: req.user.capability?.exp,
       });
     } catch (err) {
       if (!(err instanceof DailyReadingExceededError)) throw err;

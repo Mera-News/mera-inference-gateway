@@ -21,6 +21,9 @@ import { ReadMeterService, type MeterCharge } from './read-meter.service';
  */
 export const MAX_JOB_OUTPUT_TOKENS = 512;
 
+/** Least one request costs the read meter: a small body is still a model call. */
+export const MIN_METERED_REQUEST_BYTES = 2_000;
+
 /** Thrown when the caller's daily read budget cannot take this submit. */
 export class DailyReadingExceededError extends Error {
   /** `nowMs` is Redis TIME at the refusal, so Retry-After and resetAt share a
@@ -38,6 +41,8 @@ export interface SubmitCaller {
   tier?: Tier;
   /** Capability-token submit: charged, but never raises the stored limit. */
   followup?: boolean;
+  /** That token's end time: the next one ends with it, so a token cannot renew itself. */
+  followupExp?: number;
 }
 
 export interface SubmitResult {
@@ -94,6 +99,7 @@ export class InferenceJobsService {
       const capabilityToken = this.capabilityTokens.mint({
         userId,
         requestId: reservation.requestId,
+        exp: caller.followupExp,
       });
       this.logger.log(
         `Idempotent replay requestId=${reservation.requestId} userId=${userId} (no new flow)`,
@@ -127,13 +133,16 @@ export class InferenceJobsService {
 
     // What goes upstream: each body, plus the shared system prompt the worker
     // prepends to every one of them.
-    // shortcut: accepted bypasses. A patched client could send scoring through
-    // the unmetered /v1/chat/completions/batch (the per-route throttle bounds
-    // it); meter /batch once its spend shows in the usage report. A downgrade
-    // keeps the old tier for up to the JWT's 1h lifetime.
+    // shortcut: only jobs are metered, the batch route has its item and rate limits; meter it
+    // once its spend shows in the usage report. A plan change counts from the next JWT (1h).
     const sharedBytes = sharedSystem ? Buffer.byteLength(sharedSystem) : 0;
     const cost = requests.reduce(
-      (sum, r) => sum + Buffer.byteLength(JSON.stringify(r.body)) + sharedBytes,
+      (sum, r) =>
+        sum +
+        Math.max(
+          MIN_METERED_REQUEST_BYTES,
+          Buffer.byteLength(JSON.stringify(r.body)) + sharedBytes,
+        ),
       0,
     );
 
@@ -160,7 +169,13 @@ export class InferenceJobsService {
     }
 
     try {
-      const result = await this.createAndMint(userId, dto, requests, sharedSystem);
+      const result = await this.createAndMint(
+        userId,
+        dto,
+        requests,
+        sharedSystem,
+        caller.followupExp,
+      );
       return readingUsed === undefined ? result : { ...result, readingUsed };
     } catch (err) {
       if (charged) await this.meter.refund(charged);
@@ -173,6 +188,7 @@ export class InferenceJobsService {
     dto: SubmitJobDto,
     requests: { id: string; body: Record<string, unknown> }[],
     sharedSystem: string | null,
+    exp?: number,
   ): Promise<{ requestId: string; capabilityToken: string }> {
     let requestId: string;
     try {
@@ -199,7 +215,7 @@ export class InferenceJobsService {
       requestCount: dto.requests.length,
     });
 
-    const capabilityToken = this.capabilityTokens.mint({ userId, requestId });
+    const capabilityToken = this.capabilityTokens.mint({ userId, requestId, exp });
 
     this.logger.log(
       `Submitted inference job requestId=${requestId} userId=${userId} total=${dto.requests.length}`,

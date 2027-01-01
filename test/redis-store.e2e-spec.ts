@@ -112,8 +112,14 @@ describe('InferenceGateway redis job store (e2e)', () => {
       .send({
         sharedSystem: 'SHARED-CIPHER',
         requests: [
-          { id: 'req-a', body: { messages: [{ role: 'user', content: 'CT-A' }] } },
-          { id: 'req-b', body: { messages: [{ role: 'user', content: 'CT-B' }] } },
+          {
+            id: 'req-a',
+            body: { model: 'Qwen/Qwen3.8-27B', messages: [{ role: 'user', content: 'CT-A' }] },
+          },
+          {
+            id: 'req-b',
+            body: { model: 'Qwen/Qwen3.8-27B', messages: [{ role: 'user', content: 'CT-B' }] },
+          },
         ],
       })
       .expect(202);

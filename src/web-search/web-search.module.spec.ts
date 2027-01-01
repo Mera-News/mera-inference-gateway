@@ -1,6 +1,7 @@
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthGuard } from '../auth/auth.guard';
+import { SearchDailyLimitGuard } from '../throttling/search-limits';
 import { WebSearchController } from './web-search.controller';
 import { WebSearchModule } from './web-search.module';
 import { WEB_SEARCH_FETCH, WebSearchService } from './web-search.service';
@@ -16,15 +17,20 @@ import { WEB_SEARCH_FETCH, WebSearchService } from './web-search.service';
  * guarded is asserted in web-search.controller.spec.ts.
  */
 async function compile(env: Record<string, string> = {}): Promise<TestingModule> {
-  return Test.createTestingModule({
-    imports: [
-      ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [() => env] }),
-      WebSearchModule,
-    ],
-  })
-    .overrideGuard(AuthGuard)
-    .useValue({ canActivate: () => true })
-    .compile();
+  return (
+    Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [() => env] }),
+        WebSearchModule,
+      ],
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      // Needs the global rate-limit store, which only AppModule provides.
+      .overrideGuard(SearchDailyLimitGuard)
+      .useValue({ canActivate: () => true })
+      .compile()
+  );
 }
 
 describe('WebSearchModule', () => {

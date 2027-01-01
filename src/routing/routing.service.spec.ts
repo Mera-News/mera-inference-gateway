@@ -128,9 +128,12 @@ describe('RoutingService', () => {
     expect(body.version).toBe(0);
   });
 
-  it('an unknown model is never down', async () => {
+  it('refuses a model on no list and accepts one a released app build asks for', async () => {
     const { svc } = setup();
-    expect(await svc.isDown('near', 'some/other-model')).toBe(false);
+    expect(await svc.isDown('near', 'some/other-model')).toBe(true);
+    expect(svc.isDownCached('near', 'some/other-model')).toBe(true);
+    expect(await svc.isDown('near', 'openai/gpt-oss-120b')).toBe(false);
+    expect(await svc.isDown('redpill', 'openai/gpt-oss-120b')).toBe(true);
   });
 
   it('a Redis outage serves every profile up and never throws', async () => {

@@ -47,6 +47,8 @@ export type SearchUnavailableReason =
   | 'upstream-rejected-key'
   /** Upstream rate-limited us (429). Transient, and never "no results". */
   | 'upstream-rate-limited'
+  /** This account reached its daily search count. */
+  | 'daily-limit'
   /**
    * Upstream failed for any other reason — a timeout, or a status we do not
    * classify. Reachable ONLY per-entry in a multi-query search, where one

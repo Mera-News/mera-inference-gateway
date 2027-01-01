@@ -12,7 +12,8 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export const MAX_REQUESTS_PER_JOB = 5000;
+/** App builds send one call per story, 50 at most. */
+export const MAX_REQUESTS_PER_JOB = 100;
 
 /**
  * Upper bound on the shared system ciphertext. The plaintext scoring /

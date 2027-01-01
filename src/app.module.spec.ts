@@ -61,6 +61,7 @@ jest.mock('@nestjs/throttler', () => ({
   ThrottlerStorage: Symbol('ThrottlerStorage'),
   SkipThrottle: () => () => {},
   Throttle: () => () => {},
+  InjectThrottlerStorage: () => () => {},
 }));
 
 // ---------------------------------------------------------------------------

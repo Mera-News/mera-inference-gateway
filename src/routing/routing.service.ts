@@ -10,7 +10,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { PROVIDERS, type Provider } from '../constants';
-import { LANES, PROFILES, profileFor } from './profiles';
+import { LANES, PROFILES, profileFor, RELEASED_MODELS } from './profiles';
 
 export const ROUTING_PROBE_QUEUE = 'routing-probe';
 export const ROUTING_REDIS = Symbol('ROUTING_REDIS');
@@ -79,10 +79,10 @@ export class RoutingService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.config.get<string>(PROVIDERS[provider].keyEnv, '') ?? '';
   }
 
-  /** True when the (provider, model) pair is a known profile that is marked down. */
+  /** True for a profile marked down, and for an id that is neither a profile nor released. */
   async isDown(provider: Provider, model: string): Promise<boolean> {
     const id = profileFor(provider, model);
-    if (!id) return false;
+    if (!id) return !RELEASED_MODELS[provider].includes(model);
     return (await this.snapshot()).effective[id] === 'down';
   }
 
@@ -96,10 +96,11 @@ export class RoutingService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Same answer from the cached table, no I/O: for the proxy hot path, where the
-   *  request's own header stamp has just refreshed the cache. Unknown reads as up. */
+   *  request's own header stamp has just refreshed the cache. */
   isDownCached(provider: Provider, model: string): boolean {
     const id = profileFor(provider, model);
-    return !!id && this.snapshotCache?.effective[id] === 'down';
+    if (!id) return !RELEASED_MODELS[provider].includes(model);
+    return this.snapshotCache?.effective[id] === 'down';
   }
 
   async version(): Promise<number> {

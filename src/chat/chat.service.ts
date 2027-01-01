@@ -38,6 +38,26 @@ export interface ProxyChatOptions {
   userId?: string;
 }
 
+/** Above the longest answer any app build asks for (8192 for a page translation). */
+export const MAX_OUTPUT_TOKENS = 16_384;
+
+/** Bounds the answer and asks for one of it. Only top-level parameters, never `messages`. */
+function boundOutput(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null) return body;
+  const out: Record<string, unknown> = { ...body };
+  const cap = (v: unknown) =>
+    typeof v === 'number' && v <= MAX_OUTPUT_TOKENS ? v : MAX_OUTPUT_TOKENS;
+  if ('max_completion_tokens' in out) {
+    out.max_completion_tokens = cap(out.max_completion_tokens);
+  }
+  if ('max_tokens' in out || !('max_completion_tokens' in out)) {
+    out.max_tokens = cap(out.max_tokens);
+  }
+  delete out.n;
+  delete out.best_of;
+  return out;
+}
+
 @Injectable()
 export class ChatService {
   private readonly logger = new Logger(ChatService.name);
@@ -121,7 +141,7 @@ export class ChatService {
           Authorization: `Bearer ${apiKey}`,
           ...extraHeaders,
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(boundOutput(body)),
         signal: controller.signal,
       });
       const elapsedMs = Date.now() - startedAt;

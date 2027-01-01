@@ -53,11 +53,11 @@ export class CapabilityTokenService implements OnModuleInit {
     }
   }
 
-  mint(args: { userId: string; requestId: string; ttlMs?: number }): string {
+  mint(args: { userId: string; requestId: string; ttlMs?: number; exp?: number }): string {
     const claims: CapabilityClaims = {
       uid: args.userId,
       rid: args.requestId,
-      exp: Date.now() + (args.ttlMs ?? DEFAULT_TTL_MS),
+      exp: args.exp ?? Date.now() + (args.ttlMs ?? DEFAULT_TTL_MS),
       scopes: ['results:read', 'jobs:submit-followup'],
     };
     const payload = b64urlEncode(Buffer.from(JSON.stringify(claims)));

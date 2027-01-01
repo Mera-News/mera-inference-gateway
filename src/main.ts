@@ -4,26 +4,35 @@ dotenv.config({ quiet: true });
 import helmet from 'helmet';
 import compression from 'compression';
 import basicAuth from 'express-basic-auth';
-import { json, urlencoded, type Request, type Response } from 'express';
+import { type Request, type Response } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Logger } from 'nestjs-pino';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 import { AppModule } from './app.module';
+import { CapabilityTokenService } from './auth/capability-token.service';
+import { JwksProvider } from './auth/jwks.provider';
+import { bodyLimitBytes } from './constants';
+import { jsonBody } from './json-body';
+import { createThrottleTracker } from './throttling/throttle-tracker';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    // JSON only, set up below: Nest would otherwise add a form parser too.
+    bodyParser: false,
   });
 
   const logger = app.get(Logger);
   app.useLogger(logger);
 
   const configService = app.get(ConfigService);
-  const bodyLimit = configService.get<string>('INFERENCE_BODY_LIMIT', '50mb');
-
-  app.use(json({ limit: bodyLimit }));
-  app.use(urlencoded({ extended: true, limit: bodyLimit }));
+  app.use(
+    jsonBody(
+      bodyLimitBytes(configService.get<string>('INFERENCE_BODY_LIMIT')),
+      createThrottleTracker(app.get(CapabilityTokenService), app.get(JwksProvider).keys),
+    ),
+  );
 
   app.use(
     compression({

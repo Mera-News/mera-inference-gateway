@@ -23,6 +23,7 @@
 // burst traffic and is capability authed.
 // ──────────────────────────────────────────────────────────────────────────
 
+import { isIP } from 'node:net';
 import { compactVerify, type CompactVerifyGetKey } from 'jose';
 import type { CapabilityTokenService } from '../auth/capability-token.service';
 import { CAPABILITY_TOKEN_PREFIX } from '../auth/capability-token.service';
@@ -86,7 +87,10 @@ export function createThrottleTracker(
       }
     }
 
-    const ip = typeof request.ip === 'string' && request.ip.length > 0 ? request.ip : 'unknown';
+    // The load balancer sets X-Client-IP; `req.ip` is only the address it connects from.
+    const forwarded = request.headers?.['x-client-ip'];
+    const address = typeof forwarded === 'string' && isIP(forwarded) ? forwarded : request.ip;
+    const ip = typeof address === 'string' && address.length > 0 ? address : 'unknown';
     return `${IP_BUCKET_PREFIX}${ip}`;
   };
 }

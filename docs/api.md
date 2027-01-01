@@ -22,9 +22,15 @@ Both routes obey one rule: **no configuration state may produce a response a cal
 | `200` with `[]` | **We searched**, and the index had nothing. A real answer. |
 | `503` + `{"code": "search-unavailable"}` | **We did not search.** Gate off, key missing, key rejected, or upstream throttled. |
 
-`/v1/web-search` used to return `{"results": []}` when its own gate was off, which is byte-identical to a real zero-hit search. Anything built on that, a fact-checker especially, would report a fabricated all-clear from a missing env var. The 503 carries a stable `code` plus a coarse `reason` (`disabled`, `not-configured`, `upstream-rejected-key`, `upstream-rate-limited`, and per-entry only, `upstream-failed`); the reason never contains the query, the key, or a user id.
+`/v1/web-search` used to return `{"results": []}` when its own gate was off, which is byte-identical to a real zero-hit search. Anything built on that, a fact-checker especially, would report a fabricated all-clear from a missing env var. The 503 carries a stable `code` plus a coarse `reason` (`disabled`, `not-configured`, `upstream-rejected-key`, `upstream-rate-limited`, `daily-limit`, and per-entry only, `upstream-failed`); the reason never contains the query, the key, or a user id.
 
 ## API Endpoints
+
+### Limits on every inference route
+
+- `model` must be a model the gateway lists (`src/routing/profiles.ts`). Any other gets the `503` `model_unavailable` answer, or that error on its batch or job item.
+- `max_tokens` and `max_completion_tokens` are capped at 16384 (512 on jobs), `max_tokens` is set when a request names neither, and `n` is removed.
+- A request body is at most 6 MB, JSON only. Without a valid token it is at most 100 KB, and a larger one is answered `401`.
 
 ### `POST /v1/chat/completions`
 
@@ -72,7 +78,9 @@ Synchronous batch inference. Accepts an array of OpenAI-compatible request bodie
 
 **Response:** `{ "results": [ { "index": 0, "response": { ... } }, ... ] }`
 
-**Backpressure:** Returns `503` when the in-memory inference queue is full (`INFERENCE_MAX_CONCURRENCY` + `INFERENCE_MAX_QUEUE_DEPTH` exceeded). Retry with exponential back-off.
+**Limits:** at most 25 items in one request (`400` above). One account can have 50 items running or waiting on an instance.
+
+**Backpressure:** Returns `503` when the in-memory inference queue is full (`INFERENCE_MAX_CONCURRENCY` + `INFERENCE_MAX_QUEUE_DEPTH` exceeded) or the account's own limit is reached. Retry with exponential back-off.
 
 ---
 
@@ -88,7 +96,7 @@ Submit an async inference job. The job is persisted to a dedicated Redis instanc
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `expoPushToken` | string | No | Expo push token. When given, a silent notification is sent when the job completes; without it, poll for results |
-| `requests` | `InferenceRequestDto[]` | Yes | 1–5000 inference requests |
+| `requests` | `InferenceRequestDto[]` | Yes | 1–100 inference requests |
 | `requests[].id` | string | Yes | Client-assigned correlation ID |
 | `requests[].body` | object | Yes | OpenAI chat.completions request body (E2EE content untouched) |
 | `e2eeSession` | object | No | E2EE headers shared across every request in the job |
@@ -106,7 +114,7 @@ Submit an async inference job. The job is persisted to a dedicated Redis instanc
 }
 ```
 
-The `capabilityToken` is a signed token (HMAC, via `INFERENCE_CAPABILITY_SECRET`) bound to `requestId`. It carries scopes `results:read` and `jobs:submit-followup` and expires after 2 hours. Use it instead of the user JWT to poll results or submit follow-up jobs. The jobs routes check its scope and `requestId`. The other guarded routes (chat, batch, attestation, web search, fact check) accept it too, as a signed-in user, until it expires.
+The `capabilityToken` is a signed token (HMAC, via `INFERENCE_CAPABILITY_SECRET`) bound to `requestId`. It carries scopes `results:read` and `jobs:submit-followup` and expires after 2 hours. A token issued to a follow-up submit ends when the token that made it ends. Use it instead of the user JWT to poll results or submit follow-up jobs. The jobs routes check its scope and `requestId`. The other guarded routes (chat, batch, attestation, web search, fact check) accept it too, as a signed-in user, until it expires.
 
 ---
 
@@ -178,6 +186,8 @@ The queries are issued to Brave **concurrently**, which is the whole reason this
 An entry carries **either** `results` **or** `code`, never both, and that split is the multi-query form of "disabled is not empty": `results: []` means we asked and the index had nothing, while `code` means we never looked at that query. A whole-request `503` is still reserved for the states that doom every query alike: gate off, key unset, key rejected. A timeout or a throttle on one query is reported on that entry, and the queries that succeeded are still returned.
 
 At most 10 results per query. Every state in which the gateway did **not** reach Brave is a `503` or a per-entry `code`, see [Disabled is not empty](#disabled-is-not-empty).
+
+**Limits:** 30 requests a minute per account on this route and on `/v1/fact-check-claims` (`429` above), and 300 searches a day per account across both, counted per query (`503` `search-unavailable`, reason `daily-limit`, above).
 
 | Status | When |
 |--------|------|

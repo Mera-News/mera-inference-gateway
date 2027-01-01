@@ -8,7 +8,9 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '../auth/auth.guard';
+import { SearchDailyLimitGuard, SEARCHES_PER_MINUTE } from '../throttling/search-limits';
 import { FactCheckClaimsRequestDto } from './dto/fact-check-claims.dto';
 import { ClaimReviewItem, FactCheckClaimsService } from './fact-check-claims.service';
 
@@ -27,13 +29,14 @@ import { ClaimReviewItem, FactCheckClaimsService } from './fact-check-claims.ser
  * logged: no claim text, no user id. Authentication is required and discarded.
  */
 @Controller('v1')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, SearchDailyLimitGuard)
 export class FactCheckClaimsController {
   private readonly logger = new Logger(FactCheckClaimsController.name);
 
   constructor(private readonly factCheckClaimsService: FactCheckClaimsService) {}
 
   @Post('fact-check-claims')
+  @Throttle(SEARCHES_PER_MINUTE)
   @HttpCode(200)
   async factCheckClaims(
     @Body() dto: FactCheckClaimsRequestDto,

@@ -21,10 +21,10 @@ cp .env.example .env
 | `NODE_ENV` | No | `development` | `development` or `production` |
 | `CORS_ORIGIN` | No | `http://localhost:8081` | Allowed CORS origin |
 | `THROTTLE_TTL` | No | `60` | Rate-limit window in seconds |
-| `THROTTLE_LIMIT` | No | `30` | Max requests per window, **per user and per route**. Falls back to per-IP only when the caller sends no usable bearer token |
+| `THROTTLE_LIMIT` | No | `30` | Max requests per window, **per user and per route**. Falls back to per-IP only when the caller sends no usable bearer token. The address is taken from `X-Client-IP` when it holds one address, so a proxy in front should set or remove that header |
 | `INFERENCE_MAX_CONCURRENCY` | No | `8` | In-memory concurrency for `/v1/chat/completions/batch`, **per instance** |
 | `INFERENCE_MAX_QUEUE_DEPTH` | No | `200` | Max queued+active items before batch returns 503, **per instance**. Keep roughly 25x `INFERENCE_MAX_CONCURRENCY`: the two are bounded together by `UPSTREAM_TIMEOUT_MS`, so raising this alone turns a fast 503 into a slow timeout |
-| `INFERENCE_BODY_LIMIT` | No | `50mb` | Express body-parser size limit |
+| `INFERENCE_BODY_LIMIT` | No | `6mb` | JSON body size limit. A value above `6mb` is read as `6mb` |
 | `UPSTREAM_TIMEOUT_MS` | No | `120000` | NEAR AI request timeout in ms (tolerates a cold model on first request) |
 | `LLM_INFERENCE_CONCURRENCY` | No | `8` | BullMQ worker concurrency for `llm-inference` queue, **per instance** (N instances run N x this against NEAR AI) |
 | `INFERENCE_JOBS_KEY_PREFIX` | No | `inf:` | Job-store Redis key namespace (`inf:stg:` on staging) |

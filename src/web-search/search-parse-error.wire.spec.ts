@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuthGuard } from '../auth/auth.guard';
+import { SearchDailyLimitGuard } from '../throttling/search-limits';
 import { FactCheckClaimsModule } from '../fact-check-claims/fact-check-claims.module';
 import { FACT_CHECK_CLAIMS_FETCH } from '../fact-check-claims/fact-check-claims.service';
 import { WebSearchModule } from './web-search.module';
@@ -63,6 +64,9 @@ describe('a 2xx search body that is not JSON', () => {
       ],
     })
       .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      // Needs the account and the shared store; not what is under test.
+      .overrideGuard(SearchDailyLimitGuard)
       .useValue({ canActivate: () => true })
       .overrideProvider(WEB_SEARCH_FETCH)
       .useValue(edge)

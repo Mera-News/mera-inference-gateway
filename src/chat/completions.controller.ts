@@ -55,6 +55,9 @@ interface UpstreamCompletion {
   }>;
 }
 
+/** Most items one batch may carry; app builds send 20 at most. */
+export const MAX_BATCH_ITEMS = 25;
+
 /** Longest upstream error message ever logged. */
 export const UPSTREAM_ERROR_LOG_CAP = 200;
 
@@ -107,7 +110,7 @@ export class CompletionsController {
     const requested = (req.body as { model?: unknown } | undefined)?.model;
     if (
       !this.routing.keyFor(provider) ||
-      (typeof requested === 'string' && (await this.routing.isDown(provider, requested)))
+      (await this.routing.isDown(provider, typeof requested === 'string' ? requested : ''))
     ) {
       res.status(503).json(await this.routing.unavailableBody());
       return;
@@ -350,7 +353,7 @@ export class CompletionsController {
   async batchChatCompletions(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const userId = req.user?.id;
     // Guard against a null/undefined body — Express 5 leaves req.body undefined
-    // for POSTs whose content-type the json/urlencoded parsers don't handle.
+    // for POSTs whose content-type the json parser doesn't handle.
     // Destructuring it directly would throw a TypeError (→ 500); degrade to 400.
     const { requests } = (req.body ?? {}) as { requests?: unknown[] };
 
@@ -364,14 +367,8 @@ export class CompletionsController {
       res.status(400).json({ error: '`requests` must be a non-empty array' });
       return;
     }
-
-    if (!this.queue.canAccept(requests.length)) {
-      const snap = this.queue.snapshot();
-      this.logger.warn(
-        `Batch rejected (queue full) user=${userId ?? 'unknown'} ` +
-          `incoming=${requests.length} active=${snap.active} waiting=${snap.waiting}`,
-      );
-      res.status(503).json({ error: 'Inference queue full, retry later' });
+    if (requests.length > MAX_BATCH_ITEMS) {
+      res.status(400).json({ error: `\`requests\` takes at most ${MAX_BATCH_ITEMS} items` });
       return;
     }
 
@@ -385,6 +382,17 @@ export class CompletionsController {
     ];
     if (await this.routing.allDown(provider, models)) {
       res.status(503).json(await this.routing.unavailableBody());
+      return;
+    }
+
+    // After the last await: nothing may join the queue between this check and `run` below.
+    if (!this.queue.canAccept(requests.length, userId)) {
+      const snap = this.queue.snapshot();
+      this.logger.warn(
+        `Batch rejected (queue full) user=${userId ?? 'unknown'} ` +
+          `incoming=${requests.length} active=${snap.active} waiting=${snap.waiting}`,
+      );
+      res.status(503).json({ error: 'Inference queue full, retry later' });
       return;
     }
 
@@ -471,7 +479,7 @@ export class CompletionsController {
             }
             return { index, error: 'Request failed' };
           }
-        });
+        }, userId);
       }),
     ).finally(() => clientGone.dispose());
 
